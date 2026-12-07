@@ -10,7 +10,7 @@ A collection of small backend projects built to strengthen my understanding of b
 | 2 | URL Shortener | Completed |
 | 3 | Authentication API | Completed |
 | 4 | File Storage Service | Completed |
-| 5 | Booking System | Planned |
+| 5 | Booking System | Completed |
 | 6 | Real-Time Chat Backend | Planned |
 
 ## Goals
@@ -226,3 +226,73 @@ A RESTful API for uploading, storing, retrieving, downloading, and deleting file
 
 ### Status
 Completed — Core API functionality implemented and tested locally.
+
+## Project 5 — Booking System API
+
+### Overview
+
+A RESTful API for managing meeting room resources and customer bookings. The system supports resource management, booking creation, cancellation, date validation, and overlapping booking detection to prevent conflicting reservations during sequential requests.
+
+### Tech Stack
+
+- Node.js
+- Express.js
+- MongoDB
+- Mongoose
+- dotenv
+- Nodemon
+
+### Features Implemented
+
+- Resource creation, retrieval, updating, and soft deletion.
+- Booking creation, retrieval, and cancellation.
+- Resource availability and active status validation.
+- Customer email and booking date validation.
+- Overlapping booking detection.
+- Support for back-to-back bookings.
+- Rebooking of cancelled time slots.
+- Resource and booking relationships using MongoDB ObjectId references.
+- Retrieval of referenced resource details using Mongoose `populate()`.
+- Input validation and error handling.
+
+### API Endpoints
+
+#### Resource APIs
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/resources` | Create a new resource |
+| GET | `/api/resources` | Retrieve all resources |
+| GET | `/api/resources/:id` | Retrieve a resource by ID |
+| PATCH | `/api/resources/:id` | Update resource details |
+| DELETE | `/api/resources/:id` | Deactivate a resource |
+
+#### Booking APIs
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/bookings` | Create a new booking |
+| GET | `/api/bookings` | Retrieve all bookings |
+| GET | `/api/bookings/:id` | Retrieve a booking by ID |
+| PATCH | `/api/bookings/:id/cancel` | Cancel a booking |
+
+### Learning Outcomes
+
+- Understanding relationships between MongoDB collections using ObjectId references.
+- Using Mongoose `populate()` to retrieve related documents.
+- Implementing custom schema validators and enum validation.
+- Working with JavaScript Date objects and UTC timestamps.
+- Using MongoDB comparison operators (`$lt` and `$gt`).
+- Implementing overlapping time-slot detection.
+- Understanding soft deletion and booking status management.
+- Implementing business logic and appropriate HTTP status codes.
+
+### Future Improvements
+
+- **Concurrency Control:** Prevent potential double bookings caused by simultaneous booking requests.
+- **Automatic Booking Completion:** Automatically update booking status to `completed` after the reservation ends.
+- **Deployment:** Deploy the API to a cloud platform.
+
+### Status
+
+Completed — Core API functionality implemented and tested locally using Thunder Client. Additional validation edge cases remain untested.
