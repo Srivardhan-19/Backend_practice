@@ -9,23 +9,78 @@
 
     <p id="status">Connecting...</p>
 
+    <h3>User Registration</h3>
+
+    <input id="userId" placeholder="Enter user ID">
+    <button onclick="registerUser()">Register</button>
+
+    <h3>Conversation Room</h3>
+
+    <input id="conversationId"
+           placeholder="Enter conversation ID">
+
+    <button onclick="joinRoom()">Join Room</button>
+    <button onclick="leaveRoom()">Leave Room</button>
+
+    <h3>Event Logs</h3>
+
+    <pre id="logs"></pre>
+
     <script src="/socket.io/socket.io.js"></script>
 
     <script>
         const socket = io();
 
-        socket.on("connect", () => {
-            console.log("Connected:", socket.id);
+        function addLog(message) {
+            document.getElementById("logs").textContent +=
+                message + "\n";
+        }
 
+        socket.on("connect", () => {
             document.getElementById("status").textContent =
                 "Connected: " + socket.id;
         });
 
         socket.on("disconnect", () => {
-            console.log("Disconnected");
-
             document.getElementById("status").textContent =
                 "Disconnected";
+        });
+
+        function registerUser() {
+            const userId =
+                document.getElementById("userId").value.trim();
+
+            socket.emit("register_user", userId);
+        }
+
+        function joinRoom() {
+            const conversationId =
+                document.getElementById("conversationId").value.trim();
+
+            socket.emit("join_room", conversationId);
+        }
+
+        function leaveRoom() {
+            const conversationId =
+                document.getElementById("conversationId").value.trim();
+
+            socket.emit("leave_room", conversationId);
+        }
+
+        socket.on("user_registered", (data) => {
+            addLog("Registered: " + data.username);
+        });
+
+        socket.on("room_joined", (data) => {
+            addLog("Joined room: " + data.conversationId);
+        });
+
+        socket.on("room_left", (data) => {
+            addLog("Left room: " + data.conversationId);
+        });
+
+        socket.on("chat_error", (data) => {
+            addLog("Error: " + data.message);
         });
     </script>
 </body>
