@@ -22,6 +22,17 @@
     <button onclick="joinRoom()">Join Room</button>
     <button onclick="leaveRoom()">Leave Room</button>
 
+    <h3>Send Message</h3>
+
+    <input id="messageContent"
+        placeholder="Enter your message">
+
+    <button onclick="sendMessage()">Send</button>
+
+    <h3>Chat Messages</h3>
+
+    <pre id="messages"></pre>
+
     <h3>Event Logs</h3>
 
     <pre id="logs"></pre>
@@ -67,6 +78,19 @@
             socket.emit("leave_room", conversationId);
         }
 
+        function sendMessage() {
+            const conversationId =
+                document.getElementById("conversationId").value.trim();
+
+            const content =
+                document.getElementById("messageContent").value.trim();
+
+            socket.emit("send_message", {
+                conversationId,
+                content
+            });
+        }
+
         socket.on("user_registered", (data) => {
             addLog("Registered: " + data.username);
         });
@@ -81,6 +105,15 @@
 
         socket.on("chat_error", (data) => {
             addLog("Error: " + data.message);
+        });
+
+        socket.on("receive_message", (message) => {
+            const messages =
+                document.getElementById("messages");
+
+            messages.textContent +=
+                message.sender.username + ": " +
+                message.content + "\n";
         });
     </script>
 </body>

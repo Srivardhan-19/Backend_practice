@@ -3,6 +3,7 @@ const {Server}=require("socket.io");
 const mongoose = require("mongoose");
 const User = require("../models/user_model");
 const Conversation = require("../models/conversation_model");
+const Message = require("../models/message_model");
 
 const initializeSocket=(server)=>{
     const io=new Server(server);
@@ -126,10 +127,90 @@ const initializeSocket=(server)=>{
             }
         });
 
+        
+        socket.on("send_message", async (data) => {
+            try {
+                if (!socket.data.userId) {
+                    return socket.emit("chat_error", {
+                        message: "Register user first"
+                    });
+                }
+
+                const { conversationId, content } = data || {};
+
+                if (!mongoose.isObjectIdOrHexString(conversationId)) {
+                    return socket.emit("chat_error", {
+                        message: "Invalid conversation ID"
+                    });
+                }
+
+                if (typeof content !== "string" || !content.trim()) {
+                    return socket.emit("chat_error", {
+                        message: "Message content is required"
+                    });
+                }
+
+                if (content.trim().length > 1000) {
+                    return socket.emit("chat_error", {
+                        message: "Message cannot exceed 1000 characters"
+                    });
+                }
+
+                const conversation =
+                    await Conversation.findById(conversationId);
+
+                if (!conversation) {
+                    return socket.emit("chat_error", {
+                        message: "Conversation not found"
+                    });
+                }
+
+                const isParticipant = conversation.participants.some(
+                    participant =>
+                        participant.toString() === socket.data.userId
+                );
+
+                if (!isParticipant) {
+                    return socket.emit("chat_error", {
+                        message: "You are not a participant"
+                    });
+                }
+
+                const roomId = conversation._id.toString();
+
+                if (!socket.rooms.has(roomId)) {
+                    return socket.emit("chat_error", {
+                        message: "Join the conversation room first"
+                    });
+                }
+
+                const message = await Message.create({
+                    conversation: roomId,
+                    sender: socket.data.userId,
+                    content: content.trim()
+                });
+
+                await message.populate("sender", "username");
+
+                io.to(roomId).emit("receive_message", message);
+
+                console.log(
+                    `Message sent in room ${roomId}`
+                );
+
+            } catch (error) {
+                console.error("Message error:", error.message);
+
+                socket.emit("chat_error", {
+                    message: "Failed to send message"
+                });
+            }
+        });
+
         socket.on("disconnect",()=>{
             console.log("Client disconnected:",socket.id);
         });
-
+        
     });
 
     return io;
