@@ -41,6 +41,9 @@
 
     <script>
         const socket = io();
+        let registeredUserId = null;
+        let activeConversationId = null;
+        let displayedMessages = new Map();
 
         function addLog(message) {
             document.getElementById("logs").textContent +=
@@ -55,6 +58,13 @@
         socket.on("disconnect", () => {
             document.getElementById("status").textContent =
                 "Disconnected";
+
+            registeredUserId = null;
+            activeConversationId = null;
+
+            displayedMessages = new Map();
+
+            renderMessages();
         });
 
         function registerUser() {
@@ -91,15 +101,87 @@
             });
         }
 
+        function renderMessages() {
+            const messagesElement =
+                document.getElementById("messages");
+
+            const messages = [...displayedMessages.values()];
+
+            messages.sort((a, b) =>
+                new Date(a.createdAt) - new Date(b.createdAt) ||
+                a._id.localeCompare(b._id)
+            );
+
+            messagesElement.textContent = messages
+                .map(message =>
+                    message.sender.username + ": " + message.content
+                )
+                .join("\n");
+        }
+
+        async function loadMessages(conversationId) {
+            try {
+                const userId = registeredUserId;
+                const messageStore = displayedMessages;
+
+                const response = await fetch(
+                    `/api/messages/${conversationId}?userId=${userId}&page=1&limit=20`
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    addLog("Error: " + data.message);
+                    return;
+                }
+
+                if (
+                    activeConversationId !== conversationId ||
+                    displayedMessages !== messageStore
+                ) {
+                    return;
+                }
+
+                data.messages.forEach(message => {
+                    displayedMessages.set(message._id, message);
+                });
+
+                renderMessages();
+
+                addLog("Loaded " + data.count + " previous messages");
+
+            } catch (error) {
+                addLog("Error: Failed to load message history");
+            }
+        }
+
         socket.on("user_registered", (data) => {
+            registeredUserId = data.userId;
+
             addLog("Registered: " + data.username);
         });
 
         socket.on("room_joined", (data) => {
+            activeConversationId = data.conversationId;
+
+            displayedMessages = new Map();
+
+            renderMessages();
+
             addLog("Joined room: " + data.conversationId);
+
+            loadMessages(data.conversationId);
         });
 
         socket.on("room_left", (data) => {
+            if (activeConversationId === data.conversationId) {
+                activeConversationId = null;
+
+                displayedMessages = new Map();
+
+                renderMessages();
+            }
+
             addLog("Left room: " + data.conversationId);
         });
 
@@ -108,13 +190,15 @@
         });
 
         socket.on("receive_message", (message) => {
-            const messages =
-                document.getElementById("messages");
+            if (message.conversation !== activeConversationId) {
+                return;
+            }
 
-            messages.textContent +=
-                message.sender.username + ": " +
-                message.content + "\n";
+            displayedMessages.set(message._id, message);
+
+            renderMessages();
         });
+
     </script>
 </body>
 </html>
