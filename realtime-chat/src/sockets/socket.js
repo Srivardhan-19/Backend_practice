@@ -72,6 +72,8 @@ const initializeSocket=(server)=>{
                 console.log("User registered:", user.username);
 
             } catch (error) {
+                console.error("User registration error:", error.message);
+
                 socket.emit("chat_error", {
                     message: "Failed to register user"
                 });
@@ -119,6 +121,8 @@ const initializeSocket=(server)=>{
                 socket.emit("room_joined", {conversationId: roomId});
 
             } catch (error) {
+                console.error("Join room error:", error.message);
+
                 socket.emit("chat_error", {
                     message: "Failed to join room"
                 });
@@ -150,6 +154,8 @@ const initializeSocket=(server)=>{
                 });
 
             } catch (error) {
+                console.error("Leave room error:", error.message);
+                
                 socket.emit("chat_error", {
                     message: "Failed to leave room"
                 });

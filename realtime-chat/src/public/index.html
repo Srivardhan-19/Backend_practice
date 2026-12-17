@@ -155,9 +155,24 @@
 
         async function loadUsers() {
             try {
+                const currentUserId = registeredUserId;
+                const currentSocketId = socket.id;
+
+                if (!currentUserId || !socket.connected) {
+                    return;
+                }
+
                 const response = await fetch("/api/users");
 
                 const data = await response.json();
+
+                if (
+                    !socket.connected ||
+                    registeredUserId !== currentUserId ||
+                    socket.id !== currentSocketId
+                ) {
+                    return;
+                }
 
                 if (!response.ok) {
                     addLog("Error: Failed to load users");
