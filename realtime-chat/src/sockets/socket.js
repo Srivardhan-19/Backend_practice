@@ -7,10 +7,11 @@ const Message = require("../models/message_model");
 
 const initializeSocket=(server)=>{
     const io=new Server(server);
+    const onlineUsers = new Map();
 
     io.on("connection",(socket)=>{
         console.log("Client connected:",socket.id);
-
+        
         socket.on("register_user", async (userId) => {
             try {
                 if (!mongoose.isObjectIdOrHexString(userId)) {
@@ -33,14 +34,42 @@ const initializeSocket=(server)=>{
                     });
                 }
 
-                socket.data.userId = user._id.toString();
+                if (!socket.connected) {
+                    return;
+                }
 
-                console.log("User registered:", user.username);
+                if (socket.data.userId) {
+                    return socket.emit("chat_error", {
+                        message: "Socket already registered"
+                    });
+                }
+
+                const registeredUserId = user._id.toString();
+
+                socket.data.userId = registeredUserId;
+
+                const wasOffline = !onlineUsers.has(registeredUserId);
+
+                if (wasOffline) {
+                    onlineUsers.set(registeredUserId, new Set());
+                }
+
+                onlineUsers.get(registeredUserId).add(socket.id);
 
                 socket.emit("user_registered", {
                     userId: user._id,
                     username: user.username
                 });
+
+                if (wasOffline) {
+                    io.emit("user_online", {
+                        userId: registeredUserId
+                    });
+
+                    console.log("User online:", user.username);
+                }
+
+                console.log("User registered:", user.username);
 
             } catch (error) {
                 socket.emit("chat_error", {
@@ -48,7 +77,7 @@ const initializeSocket=(server)=>{
                 });
             }
         });
-                
+
         socket.on("join_room", async (conversationId) => {
             try {
                 if (!socket.data.userId) {
@@ -207,8 +236,39 @@ const initializeSocket=(server)=>{
             }
         });
 
-        socket.on("disconnect",()=>{
-            console.log("Client disconnected:",socket.id);
+        socket.on("disconnect", () => {
+            const userId = socket.data.userId;
+
+            if (userId && onlineUsers.has(userId)) {
+                const userSockets = onlineUsers.get(userId);
+
+                userSockets.delete(socket.id);
+
+                if (userSockets.size === 0) {
+                    onlineUsers.delete(userId);
+
+                    io.emit("user_offline", {
+                        userId
+                    });
+
+                    console.log("User offline:", userId);
+                }
+            }
+
+            console.log("Client disconnected:", socket.id);
+        });
+
+        socket.on("get_online_users", () => {
+
+            if (!socket.data.userId) {
+                return socket.emit("chat_error", {
+                    message: "Register user first"
+                });
+            }
+
+            socket.emit("online_users", {
+                users: Array.from(onlineUsers.keys())
+            });
         });
         
     });

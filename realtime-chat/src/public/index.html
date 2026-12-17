@@ -33,6 +33,14 @@
 
     <pre id="messages"></pre>
 
+    <h3>User Status</h3>
+
+    <button onclick="getOnlineUsers()">
+        Refresh Online Users
+    </button>
+
+    <pre id="userStatus"></pre>
+
     <h3>Event Logs</h3>
 
     <pre id="logs"></pre>
@@ -44,6 +52,8 @@
         let registeredUserId = null;
         let activeConversationId = null;
         let displayedMessages = new Map();
+        let allUsers = [];
+        let onlineUserIds = new Set();
 
         function addLog(message) {
             document.getElementById("logs").textContent +=
@@ -53,18 +63,6 @@
         socket.on("connect", () => {
             document.getElementById("status").textContent =
                 "Connected: " + socket.id;
-        });
-
-        socket.on("disconnect", () => {
-            document.getElementById("status").textContent =
-                "Disconnected";
-
-            registeredUserId = null;
-            activeConversationId = null;
-
-            displayedMessages = new Map();
-
-            renderMessages();
         });
 
         function registerUser() {
@@ -155,10 +153,57 @@
             }
         }
 
+        async function loadUsers() {
+            try {
+                const response = await fetch("/api/users");
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    addLog("Error: Failed to load users");
+                    return;
+                }
+
+                allUsers = data.users;
+
+                renderUserStatus();
+
+            } catch (error) {
+                addLog("Error: Failed to load users");
+            }
+        }
+
+        function renderUserStatus() {
+            const userStatus =
+                document.getElementById("userStatus");
+
+            userStatus.textContent = allUsers
+                .map(user => {
+                    const isOnline = onlineUserIds.has(user._id);
+
+                    const status = isOnline
+                        ? "Online"
+                        : "Offline";
+
+                    return user.username + ": " + status;
+                })
+                .join("\n");
+        }
+
+        function getOnlineUsers() {
+            socket.emit("get_online_users");
+
+            if (registeredUserId && socket.connected) {
+                loadUsers();
+            }
+        }
+
         socket.on("user_registered", (data) => {
             registeredUserId = data.userId;
 
             addLog("Registered: " + data.username);
+
+            getOnlineUsers();
         });
 
         socket.on("room_joined", (data) => {
@@ -197,6 +242,53 @@
             displayedMessages.set(message._id, message);
 
             renderMessages();
+        });
+
+        socket.on("online_users", (data) => {
+            onlineUserIds = new Set(data.users);
+
+            renderUserStatus();
+        });
+
+        socket.on("user_online", (data) => {
+            if (!registeredUserId) {
+                return;
+            }
+
+            onlineUserIds.add(data.userId);
+
+            renderUserStatus();
+
+            addLog("User online: " + data.userId);
+        });
+
+        socket.on("user_offline", (data) => {
+            if (!registeredUserId) {
+                return;
+            }
+
+            onlineUserIds.delete(data.userId);
+
+            renderUserStatus();
+
+            addLog("User offline: " + data.userId);
+        });
+
+        socket.on("disconnect", () => {
+            document.getElementById("status").textContent =
+                "Disconnected";
+
+            registeredUserId = null;
+            activeConversationId = null;
+
+            displayedMessages = new Map();
+
+            renderMessages();
+
+            onlineUserIds.clear();
+            allUsers = [];
+
+            renderUserStatus();
         });
 
     </script>
