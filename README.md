@@ -11,7 +11,7 @@ A collection of small backend projects built to strengthen my understanding of b
 | 3 | Authentication API | Completed |
 | 4 | File Storage Service | Completed |
 | 5 | Booking System | Completed |
-| 6 | Real-Time Chat Backend | Planned |
+| 6 | Real-Time Chat Backend | Completed |
 
 ## Goals
 
@@ -295,4 +295,127 @@ A RESTful API for managing meeting room resources and customer bookings. The sys
 
 ### Status
 
-Completed — Core API functionality implemented and tested locally using Thunder Client. Additional validation edge cases remain untested.
+Completed — Core API functionality implemented and tested locally using Thunder Client. 
+
+
+---
+
+## Project 6: Real-Time Chat Backend
+
+### Overview
+
+A real-time chat backend built using Node.js, Express, MongoDB, and Socket.IO. The application supports user management, one-to-one conversations, real-time messaging, persistent message storage, message history retrieval, and online/offline user presence tracking.
+
+The project focuses on understanding event-driven communication, WebSocket-based messaging, room management, and socket connection lifecycle management.
+
+### Tech Stack
+
+- Node.js
+- Express.js
+- MongoDB
+- Mongoose
+- Socket.IO
+- dotenv
+- Nodemon
+- HTML and JavaScript (Testing Client)
+- Thunder Client (API Testing)
+
+### Features Implemented
+
+- User creation and retrieval
+- Username validation and duplicate prevention
+- One-to-one conversation creation
+- Duplicate conversation prevention
+- Conversation membership validation
+- Socket.IO connection management
+- User registration through socket events
+- Conversation room creation and management
+- Real-time message sending and receiving
+- Persistent message storage in MongoDB
+- Message content validation
+- Message history retrieval with pagination
+- Online/offline user presence tracking
+- Multiple socket connections per user
+- Automatic presence updates on connection and disconnection
+- REST API and Socket.IO error handling
+- Browser-based testing interface
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/users` | Create a new user |
+| GET | `/api/users` | Retrieve all users |
+| GET | `/api/users/:id` | Retrieve a specific user |
+| POST | `/api/conversations` | Create a conversation |
+| GET | `/api/conversations/user/:userId` | Retrieve all conversations of a user |
+| GET | `/api/conversations/:id` | Retrieve a specific conversation |
+| GET | `/api/messages/:conversationId` | Retrieve conversation message history |
+
+The message history endpoint supports the following query parameters:
+
+- `userId` — Required user ID for membership validation
+- `page` — Page number (default: 1)
+- `limit` — Messages per page (default: 20, maximum: 100)
+
+### Socket.IO Events
+
+#### Client to Server
+
+| Event | Description |
+|-------|-------------|
+| `register_user` | Associate a user with a socket connection |
+| `join_room` | Join a conversation room |
+| `leave_room` | Leave a conversation room |
+| `send_message` | Send a message to a conversation |
+| `get_online_users` | Request the list of online users |
+
+#### Server to Client
+
+| Event | Description |
+|-------|-------------|
+| `user_registered` | Confirm successful user registration |
+| `room_joined` | Confirm successful room joining |
+| `room_left` | Confirm successful room leaving |
+| `receive_message` | Receive a real-time message |
+| `online_users` | Receive the list of online users |
+| `user_online` | Notify when a user becomes online |
+| `user_offline` | Notify when a user becomes offline |
+| `chat_error` | Receive socket-related error messages |
+
+### Learning Outcomes
+
+- Integrating Socket.IO with an Express HTTP server
+- Understanding real-time and event-driven communication
+- Managing socket connections and disconnections
+- Creating and managing conversation rooms
+- Broadcasting events to specific rooms and connected clients
+- Combining REST APIs with real-time communication
+- Designing relationships between MongoDB models
+- Implementing persistent message storage
+- Implementing pagination and database indexing
+- Managing online user presence using Map and Set
+- Handling multiple socket connections for a single user
+- Implementing input validation and error handling
+
+### Limitations
+
+- No authentication or secure user identity verification
+- Only one-to-one conversations are supported
+- Messages are limited to text content
+- User presence is stored in memory and limited to a single server instance
+- Users must manually register and rejoin rooms after reconnection
+- No message delivery acknowledgements or read receipts
+- No rate limiting for API requests or socket events
+- Offset-based pagination may shift when new messages arrive
+- The testing client provides only basic chat functionality
+
+### Future Improvements
+
+- JWT-based authentication and secure authorization
+- Group chat support and enhanced messaging features
+- Deployment
+
+### Status
+
+Completed
