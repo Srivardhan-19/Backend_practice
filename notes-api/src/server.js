@@ -3,7 +3,13 @@ const app=express();
 const mongoose=require("mongoose");
 const noteRouter=require("../routes/noteRoutes.js");
 
+const cors = require("cors");
+
 require("dotenv").config();
+
+app.use(cors({
+    origin: "http://localhost:5173"
+}));
 
 app.use(express.json());
 

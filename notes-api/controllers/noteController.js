@@ -10,28 +10,48 @@ module.exports.createNote=async(req,res)=>{
         res.status(201).json(saved);
     }
     catch(error){
-        res.status(500).json({message:error.message});
+        if(error.name === "ValidationError"){
+            return res.status(400).json({
+                message: error.message
+            });
+        }
+        return res.status(500).json({message:error.message});
     }
 };
 
 module.exports.getNotes=async(req,res)=>{
     try{
         const notes=await Note.find({});
-        res.status(200).json(notes);
+        return res.status(200).json(notes);
 
     }catch(error){
-        res.status(500).json({message:error.message});
+        return res.status(500).json({message:error.message});
     }
 };
 
-module.exports.getNoteByID=async(req,res)=>{
-    try{
-        let {id}=req.params;
-        const note=await Note.findById(id);
-        res.status(200).json(note);
+module.exports.getNoteByID = async (req, res) => {
+    try {
+        let { id } = req.params;
+        const note = await Note.findById(id);
 
-    }catch(error){
-        res.status(404).json({ message:"Note not found"});
+        if (!note) {
+            return res.status(404).json({
+                message: "Note not found"
+            });
+        }
+
+        return res.status(200).json(note);
+
+    } catch (error) {
+        if (error.name === "CastError") {
+            return res.status(400).json({
+                message: "Invalid note ID"
+            });
+        }
+
+        return res.status(500).json({
+            message: error.message
+        });
     }
 };
 
@@ -44,14 +64,19 @@ module.exports.updateNote=async(req,res)=>{
             return res.status(404).json({message:"Note not found"});
         }
 
-        res.status(200).json(note);
+        return res.status(200).json(note);
 
     }catch(error){
+        if(error.name === "ValidationError"){
+            return res.status(400).json({
+                message: error.message
+            });
+        }
         if(error.name==="CastError"){
-        res.status(400).json({ message:"Invalid note ID"});
+        return res.status(400).json({ message:"Invalid note ID"});
         }
 
-        res.status(500).json({message: error.message});
+        return res.status(500).json({message: error.message});
     }
 };
 
@@ -63,13 +88,13 @@ module.exports.deleteNote=async(req,res)=>{
             return res.status(404).json({message:"Note not found"});
         }
 
-        res.status(200).json(note);
+        return res.status(200).json(note);
 
     }catch(error){
         if(error.name==="CastError"){
-        res.status(400).json({ message:"Invalid note ID"});
+        return res.status(400).json({ message:"Invalid note ID"});
         }
 
-        res.status(500).json({message: error.message});
+        return res.status(500).json({message: error.message});
     }
 };
